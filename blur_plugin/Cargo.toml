@@ -1,0 +1,17 @@
+[package]
+name = "blur_plugin"
+description = "Плагин размытия изображения (box blur)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+# Имя библиотеки задаёт имя файла: libblur.so / libblur.dylib / blur.dll.
+[lib]
+name = "blur"
+crate-type = ["cdylib"]
+
+[dependencies]
+plugin_interface = { workspace = true }
+thiserror = { workspace = true }

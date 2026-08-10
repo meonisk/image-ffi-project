@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["plugin_interface", "mirror_plugin"]
+members = ["plugin_interface", "mirror_plugin", "blur_plugin"]
 
 [workspace.package]
 version = "0.1.0"
