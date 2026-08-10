@@ -1,6 +1,6 @@
-# image_ffi_project — обработчик изображений с плагинами
+# image-ffi-project — обработчик изображений с плагинами
 
-[![CI](https://github.com/meonisk/image_ffi_project/actions/workflows/ci.yml/badge.svg)](https://github.com/meonisk/image_ffi_project/actions/workflows/ci.yml)
+[![CI](https://github.com/meonisk/image-ffi-project/actions/workflows/ci.yml/badge.svg)](https://github.com/meonisk/image-ffi-project/actions/workflows/ci.yml)
 
 > Текст этого README написан Claude (Anthropic, модель Opus 5).
 
@@ -40,7 +40,7 @@ unit-тестами, без FFI.
 ## Структура репозитория
 
 ```
-image_ffi_project/
+image-ffi-project/
 ├── Cargo.toml                  workspace: 4 члена + общие зависимости
 ├── input.png                   тестовое изображение 320×200
 ├── params/
