@@ -52,6 +52,12 @@ jobs:
       - name: Clippy
         run: cargo clippy --workspace --all-targets -- -D warnings
 
+      # Обязательно до тестов: `cargo test` компилирует крейты плагинов как
+      # тестовые цели и файлы `.so` при этом не создаёт, а сквозные тесты
+      # загружают именно их.
+      - name: Сборка
+        run: cargo build --workspace
+
       - name: Тесты
         run: cargo test --workspace
 
@@ -86,6 +92,9 @@ jobs:
             target
           key: ${{ runner.os }}-cargo-${{ hashFiles('**/Cargo.toml', 'Cargo.lock') }}
           restore-keys: ${{ runner.os }}-cargo-
+
+      - name: Сборка
+        run: cargo build --workspace
 
       - name: Тесты
         run: cargo test --workspace
