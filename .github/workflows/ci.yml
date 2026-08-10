@@ -1,0 +1,91 @@
+# Форматирование, линты и тесты на каждый push. Отдельная сборка под Windows —
+# потому что имя файла плагина строится по правилам ОС (libmirror.so против
+# mirror.dll), и поломку этого правила видно только на второй платформе.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+env:
+  CARGO_TERM_COLOR: always
+  # Полный бэктрейс в логе упавшего теста: воспроизводить падение CI локально
+  # дороже, чем сразу увидеть стек.
+  RUST_BACKTRACE: 1
+
+# Новый push в ту же ветку отменяет предыдущий прогон: смысла дожидаться
+# результатов по устаревшему коммиту нет.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: fmt + clippy + tests (linux)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Установить стабильный Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      - name: Кеш зависимостей и артефактов сборки
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+            target
+          key: ${{ runner.os }}-cargo-${{ hashFiles('**/Cargo.toml', 'Cargo.lock') }}
+          restore-keys: ${{ runner.os }}-cargo-
+
+      - name: Форматирование
+        run: cargo fmt --all -- --check
+
+      # --all-targets — чтобы линты доходили и до тестов, а не только до
+      # библиотечного кода.
+      - name: Clippy
+        run: cargo clippy --workspace --all-targets -- -D warnings
+
+      - name: Тесты
+        run: cargo test --workspace
+
+      # Сквозная проверка того же, что делает ревьюер руками: собранные плагины
+      # действительно подгружаются по голому имени из target/debug.
+      - name: Прогон обоих плагинов
+        run: |
+          cargo run -p image_processor -- \
+            --input data/input.png --output out_mirror.png \
+            --plugin mirror --params data/params/mirror.txt
+          cargo run -p image_processor -- \
+            --input data/input.png --output out_blur.png \
+            --plugin blur --params data/params/blur.txt
+          test -s out_mirror.png && test -s out_blur.png
+
+  windows:
+    name: сборка и тесты (windows)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Установить стабильный Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Кеш зависимостей и артефактов сборки
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+            target
+          key: ${{ runner.os }}-cargo-${{ hashFiles('**/Cargo.toml', 'Cargo.lock') }}
+          restore-keys: ${{ runner.os }}-cargo-
+
+      - name: Тесты
+        run: cargo test --workspace
