@@ -1,0 +1,18 @@
+[package]
+name = "mirror_plugin"
+description = "Плагин зеркального разворота изображения"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+# Имя библиотеки задаёт имя файла: libmirror.so / libmirror.dylib / mirror.dll.
+# Хост ищет плагин по голому имени `mirror`, поэтому имя крейта-библиотеки не
+# должно совпадать с именем пакета.
+[lib]
+name = "mirror"
+crate-type = ["cdylib"]
+
+[dependencies]
+plugin_interface = { workspace = true }
