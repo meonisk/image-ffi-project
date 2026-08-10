@@ -1,0 +1,51 @@
+[workspace]
+resolver = "3"
+members = ["plugin_interface"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.85"
+license = "MIT"
+publish = false
+
+# Версии зависимостей задаются один раз, крейты подключают их через
+# `{ workspace = true }`. Для проекта с FFI это важнее обычного: хост и плагины
+# должны видеть один и тот же `plugin_interface`, иначе сигнатуры разъедутся.
+[workspace.dependencies]
+# Декодирование входного файла и сохранение результата в PNG. Кодеки включены
+# выборочно: PNG обязателен по заданию, остальные — чтобы на входе принимать и
+# другие распространённые форматы (формат определяется по содержимому файла,
+# см. `image_io::decode`).
+image = { version = "0.25", default-features = false, features = [
+    "png",
+    "jpeg",
+    "bmp",
+    "gif",
+    "tiff",
+    "webp",
+] }
+
+# Разбор аргументов командной строки.
+clap = { version = "4", features = ["derive"] }
+
+# Динамическая загрузка библиотеки плагина и поиск символа.
+libloading = "0.8"
+
+# Типы ошибок без ручных impl Display/Error.
+thiserror = "2"
+
+# Логирование хоста.
+log = "0.4"
+env_logger = "0.11"
+
+# Внутренний крейт с FFI-контрактом.
+plugin_interface = { path = "plugin_interface" }
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+
+# ВАЖНО: ни в одном профиле не должно быть `panic = "abort"`. Плагины ловят
+# панику через `catch_unwind`, а при abort раскрутки стека не происходит и
+# перехватить панику до пересечения FFI-границы невозможно.
