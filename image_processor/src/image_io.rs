@@ -3,16 +3,15 @@
 use std::fs;
 use std::path::Path;
 
-use image::{DynamicImage, ImageError, ImageFormat, ImageReader, RgbaImage};
+use image::{ImageFormat, RgbaImage};
 
 use crate::ensure_file_exists;
 use crate::error::{AppError, FileKind};
 
 /// Загружает изображение и приводит его к RGBA8.
 ///
-/// Формат определяется по содержимому файла, а не по расширению, поэтому на
-/// входе допустим любой поддерживаемый формат, а не только PNG, и работает файл
-/// с любым (в том числе неверным) расширением.
+/// Формат `image::open` выбирает по расширению пути, так что на входе допустим
+/// любой поддерживаемый крейтом формат, а не только PNG.
 ///
 /// # Ошибки
 ///
@@ -21,7 +20,7 @@ use crate::error::{AppError, FileKind};
 pub fn load_rgba(path: &Path) -> Result<RgbaImage, AppError> {
     ensure_file_exists(path, FileKind::Input)?;
 
-    let image = decode(path).map_err(|source| AppError::LoadImage {
+    let image = image::open(path).map_err(|source| AppError::LoadImage {
         path: path.to_path_buf(),
         source,
     })?;
@@ -31,15 +30,6 @@ pub fn load_rgba(path: &Path) -> Result<RgbaImage, AppError> {
     // `to_rgba8` — единственное место, где приводится формат: дальше по коду
     // буфер всегда ровно 4 байта на пиксель.
     Ok(image.to_rgba8())
-}
-
-/// Декодирует файл, определяя формат по его содержимому.
-///
-/// `image::open` берёт формат из расширения пути, поэтому файл с чужим или
-/// отсутствующим расширением не открылся бы. `with_guessed_format` читает
-/// сигнатуру в начале файла, и имя перестаёт иметь значение.
-fn decode(path: &Path) -> Result<DynamicImage, ImageError> {
-    ImageReader::open(path)?.with_guessed_format()?.decode()
 }
 
 /// Сохраняет изображение в PNG.

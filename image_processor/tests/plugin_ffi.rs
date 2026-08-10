@@ -156,41 +156,6 @@ fn output_is_png_regardless_of_extension() {
 }
 
 #[test]
-fn input_format_is_detected_by_content() {
-    if skip_without_plugin("mirror") {
-        return;
-    }
-
-    let dir = TempDir::new("input_by_content");
-    let source = sample_2x2();
-    // Расширение не соответствует содержимому: PNG лежит под именем `in.dat`.
-    // Формат берётся из содержимого, поэтому вход должен прочитаться как обычно.
-    let png = dir.write_png("in.png", &source);
-    let disguised = dir.file("in.dat");
-    std::fs::copy(&png, &disguised).expect("не удалось скопировать вход");
-
-    let params = dir.write("params.txt", "horizontal=true");
-    let output = dir.file("out.png");
-
-    let args = cli(disguised, output.clone(), "mirror", params);
-    image_processor::run(&args).expect("обработка завершилась ошибкой");
-
-    let result = image::open(&output)
-        .expect("результат не открывается")
-        .to_rgba8();
-
-    for y in 0..2 {
-        for x in 0..2 {
-            assert_eq!(
-                result.get_pixel(x, y),
-                source.get_pixel(1 - x, y),
-                "пиксель ({x}, {y})"
-            );
-        }
-    }
-}
-
-#[test]
 fn output_directory_is_created() {
     if skip_without_plugin("mirror") {
         return;

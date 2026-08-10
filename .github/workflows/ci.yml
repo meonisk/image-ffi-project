@@ -60,11 +60,11 @@ jobs:
       - name: Прогон обоих плагинов
         run: |
           cargo run -p image_processor -- \
-            --input data/input.png --output out_mirror.png \
-            --plugin mirror --params data/params/mirror.txt
+            --input input.png --output out_mirror.png \
+            --plugin mirror --params params/mirror.txt
           cargo run -p image_processor -- \
-            --input data/input.png --output out_blur.png \
-            --plugin blur --params data/params/blur.txt
+            --input input.png --output out_blur.png \
+            --plugin blur --params params/blur.txt
           test -s out_mirror.png && test -s out_blur.png
 
   windows:

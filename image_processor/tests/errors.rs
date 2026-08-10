@@ -99,8 +99,8 @@ fn broken_image_is_reported() {
 #[test]
 fn broken_image_without_extension_is_reported() {
     let dir = TempDir::new("broken_image_no_ext");
-    // Расширения нет вовсе: формат определяется по содержимому, поэтому ошибка
-    // должна прийти от декодера, а не от разбора имени файла.
+    // Расширения нет вовсе, определять формат не по чему. Важно, что это
+    // обычная ошибка с именем файла, а не паника.
     let input = dir.write("in", b"not an image at all");
     let params = dir.write("params.txt", EMPTY_PARAMS);
 

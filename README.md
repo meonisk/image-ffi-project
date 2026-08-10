@@ -14,16 +14,14 @@ CLI-приложение загружает изображение, отдаёт
 ## Архитектура
 
 ```
-                       target/debug/libmirror.so
-                       target/debug/libblur.so
-                                 │  dlopen + dlsym
-   data/input.png ──▶ image_processor ┤
-   data/params/*.txt ──▶             │  process_image(w, h, *mut u8, *const c_char)
-                                 ▼
-                              плагин правит буфер на месте
-                                 │
-                                 ▼
-                              out.png
+   input.png ────┐
+                 ├──▶ image_processor ──▶ плагин правит буфер на месте ──▶ out.png
+   params/*.txt ─┘           │
+                             │  dlopen + dlsym
+                             └──▶ target/debug/libmirror.so
+                                  target/debug/libblur.so
+
+   вызов: process_image(w, h, *mut u8, *const c_char)
 ```
 
 | Крейт              | Тип    | Назначение                                             |
@@ -44,11 +42,10 @@ unit-тестами, без FFI.
 ```
 image_ffi_project/
 ├── Cargo.toml                  workspace: 4 члена + общие зависимости
-├── data/                       тестовые данные для запуска
-│   ├── input.png               тестовое изображение 320×200
-│   └── params/
-│       ├── mirror.txt          horizontal=true,vertical=false
-│       └── blur.txt            radius=4,iterations=3
+├── input.png                   тестовое изображение 320×200
+├── params/
+│   ├── mirror.txt              horizontal=true,vertical=false
+│   └── blur.txt                radius=4,iterations=3
 ├── image_processor/
 │   ├── src/
 │   │   ├── main.rs             точка входа, вывод цепочки ошибок, код возврата
@@ -58,7 +55,7 @@ image_ffi_project/
 │   │   ├── image_io.rs         загрузка в RGBA8 и сохранение в PNG
 │   │   └── plugin_loader.rs    libloading: поиск файла, символ, вызов
 │   └── tests/
-│       ├── errors.rs           пути ошибок (9 тестов)
+│       ├── errors.rs           пути ошибок (11 тестов)
 │       └── plugin_ffi.rs       сквозные тесты с реальной библиотекой (8 тестов)
 ├── plugin_interface/src/       lib.rs, ffi.rs, buffer.rs, params.rs
 ├── mirror_plugin/src/          lib.rs (FFI), mirror.rs (логика), settings.rs
@@ -77,18 +74,18 @@ cargo build --workspace
 
 ```bash
 cargo run -p image_processor -- \
-  --input data/input.png \
+  --input input.png \
   --output out_mirror.png \
   --plugin mirror \
-  --params data/params/mirror.txt
+  --params params/mirror.txt
 ```
 
 ```bash
 cargo run -p image_processor -- \
-  --input data/input.png \
+  --input input.png \
   --output out_blur.png \
   --plugin blur \
-  --params data/params/blur.txt
+  --params params/blur.txt
 ```
 
 Обе команды запускаются из корня workspace: `--plugin-path` по умолчанию равен
@@ -97,8 +94,8 @@ cargo run -p image_processor -- \
 нужно указать явно:
 
 ```bash
-cargo run -p image_processor -- --input data/input.png --output out.png \
-  --plugin blur --params data/params/blur.txt --plugin-path "$CARGO_TARGET_DIR/debug"
+cargo run -p image_processor -- --input input.png --output out.png \
+  --plugin blur --params params/blur.txt --plugin-path "$CARGO_TARGET_DIR/debug"
 ```
 
 ### Аргументы
@@ -113,9 +110,9 @@ cargo run -p image_processor -- --input data/input.png --output out.png \
 
 Запуск без аргументов печатает справку; `--help` и `--version` тоже на месте.
 
-Формат входного файла определяется по его содержимому, а не по расширению:
-принимаются PNG, JPEG, BMP, GIF, TIFF и WebP под любым именем. Результат всегда
-сохраняется в PNG.
+На входе принимается не только PNG: `image::open` выбирает декодер по
+расширению, а собраны кодеки PNG, JPEG, BMP, GIF, TIFF и WebP. Результат
+сохраняется в PNG всегда, как бы ни назвали выходной файл.
 
 Имя файла библиотеки приложение строит само по правилам ОС:
 
@@ -133,7 +130,7 @@ cargo run -p image_processor -- --input data/input.png --output out.png \
 Хост пишет ход работы через `log`/`env_logger`, уровень задаётся `RUST_LOG`:
 
 ```bash
-RUST_LOG=debug cargo run -p image_processor -- --input data/input.png --output out.png --plugin blur --params data/params/blur.txt
+RUST_LOG=debug cargo run -p image_processor -- --input input.png --output out.png --plugin blur --params params/blur.txt
 ```
 
 Плагины пишут диагностику в `stderr` напрямую, а не через `log`: у динамической
@@ -247,7 +244,7 @@ const _: ProcessImageFn = process_image;
 `main` печатает сообщение вместе с цепочкой причин и возвращает код `1`:
 
 ```console
-$ cargo run -p image_processor -- --input нет.png --output out.png --plugin mirror --params data/params/mirror.txt
+$ cargo run -p image_processor -- --input нет.png --output out.png --plugin mirror --params params/mirror.txt
 Ошибка: не найден файл входного изображения: нет.png
 ```
 
@@ -264,8 +261,8 @@ $ cargo run -p image_processor -- --input нет.png --output out.png --plugin m
 cargo test --workspace
 ```
 
-87 тестов и один doc-тест: 29 в `plugin_interface`, 13 в `mirror_plugin`, 17 в
-`blur_plugin`, 8 unit-тестов CLI и загрузчика плюс 20 интеграционных в
+86 тестов и один doc-тест: 29 в `plugin_interface`, 13 в `mirror_plugin`, 17 в
+`blur_plugin`, 8 unit-тестов CLI и загрузчика плюс 19 интеграционных в
 `image_processor`.
 
 * **Параметры** — по каждому плагину: корректный ввод, пустая строка,
@@ -280,10 +277,10 @@ cargo test --workspace
   плагина оставляют буфер нетронутым; null-указатели и переполнение размеров
   обрабатываются без UB.
 * **Хост** — сквозные тесты через реальный `.so`/`.dll`: разворот, размытие,
-  ошибочные параметры, вход с чужим расширением; пути ошибок: нет входного
-  файла, нет файла параметров, нет библиотеки, битый PNG, файл без расширения и
-  не-изображение внутри, файл с именем библиотеки, который библиотекой не
-  является, путь вместо имени плагина, нулевой байт и не-UTF-8 в параметрах.
+  ошибочные параметры; пути ошибок: нет входного файла, нет файла параметров,
+  нет библиотеки, битый PNG, файл без расширения, файл с именем библиотеки,
+  который библиотекой не является, путь вместо имени плагина, нулевой байт и
+  не-UTF-8 в параметрах.
 
 Сквозные тесты требуют собранных плагинов. При `cargo test --workspace` они
 собираются автоматически; при `cargo test -p image_processor` тест сообщает о
@@ -298,7 +295,7 @@ cargo clippy --workspace --all-targets -- -D warnings
 ```
 
 CI (GitHub Actions) прогоняет форматирование, clippy и тесты на Linux, там же
-запускает оба плагина на `data/input.png`, и отдельно собирает и тестирует проект на
+запускает оба плагина на `input.png`, и отдельно собирает и тестирует проект на
 Windows — чтобы правило именования библиотеки проверялось на обеих платформах.
 
 ## Лицензия

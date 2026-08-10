@@ -65,7 +65,7 @@ mod tests {
             "--plugin",
             "mirror",
             "--params",
-            "data/params/mirror.txt",
+            "params/mirror.txt",
             "--plugin-path",
             "build/lib",
         ])
@@ -74,7 +74,7 @@ mod tests {
         assert_eq!(cli.input, Path::new("in.png"));
         assert_eq!(cli.output, Path::new("out.png"));
         assert_eq!(cli.plugin, "mirror");
-        assert_eq!(cli.params, Path::new("data/params/mirror.txt"));
+        assert_eq!(cli.params, Path::new("params/mirror.txt"));
         assert_eq!(cli.plugin_path, Path::new("build/lib"));
     }
 
@@ -89,7 +89,7 @@ mod tests {
             "--plugin",
             "blur",
             "--params",
-            "data/params/blur.txt",
+            "params/blur.txt",
         ])
         .unwrap();
 
