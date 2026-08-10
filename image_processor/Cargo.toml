@@ -1,0 +1,17 @@
+[package]
+name = "image_processor"
+description = "CLI-обработчик изображений с плагинами, подгружаемыми в рантайме"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+clap = { workspace = true }
+env_logger = { workspace = true }
+image = { workspace = true }
+libloading = { workspace = true }
+log = { workspace = true }
+plugin_interface = { workspace = true }
+thiserror = { workspace = true }
